@@ -1,14 +1,16 @@
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from "three";
 import { ConvexGeometry } from "three/addons/geometries/ConvexGeometry.js";
 
+import { CAR } from "../utils/shapes";
+
 const vectors = (points: number[][]) => points.map(([x = 0, y = 0, z = 0]) => new Vector3(x, y, z));
 
 function body(material: MeshStandardMaterial) {
 	const points = vectors([
-		[-0.65, 0.25, -1.7],
-		[0.65, 0.25, -1.7],
-		[-0.9, 0.27, 1.4],
-		[0.9, 0.27, 1.4],
+		[-0.65, 0.25, -CAR.front],
+		[0.65, 0.25, -CAR.front],
+		[-CAR.halfWidth, 0.27, CAR.back],
+		[CAR.halfWidth, 0.27, CAR.back],
 		[-0.6, 0.46, -1.65],
 		[0.6, 0.46, -1.65],
 		[-0.9, 0.64, 0.7],

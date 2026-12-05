@@ -40,7 +40,7 @@ function frame() {
 	const steered = bot
 		? { ...ride.run, lane: aim({ run: ride.run, pickups, blocks, route, now }) }
 		: ride.run;
-	const run = advance({ run: steered, pickups, blocks, now, duration });
+	const run = advance({ run: steered, pickups, blocks, track: song.track, now, duration });
 	ride = { ...ride, run };
 	if (run.health.lives === 0) playback.muffle();
 	show({ pen: fit(canvas), world, song, run, now });
