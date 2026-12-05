@@ -12,10 +12,11 @@ import {
 import type { Vector3 } from "three";
 
 import type { Song } from "../song";
+import { LANE_WIDTH } from "../utils/shapes";
 import { at, forward, side, UP } from "./path";
 
 export const WIDTH = 9;
-export const LANE = 3;
+export const LANE = LANE_WIDTH;
 
 function surface(centers: Float32Array) {
 	const frames = centers.length / 3;

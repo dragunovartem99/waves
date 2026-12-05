@@ -6,6 +6,7 @@ import { HOP, RATE } from "@/modules/audio";
 import type { Song } from "../song";
 import type { Run } from "../utils/advance";
 import type { Hit } from "../utils/judge";
+import { BLOCK_SCALE, RING } from "../utils/shapes";
 import { distance } from "../utils/track";
 import { car } from "./car";
 import { pose } from "./path";
@@ -39,16 +40,8 @@ function pickup(geometry: TorusGeometry) {
 }
 
 export function update(item: Traffic, run: Run, now: number) {
-	const caught =
-		item.kind === "pickup" &&
-		item.index < run.score.next &&
-		item.hit.lane === run.lane &&
-		Math.abs(item.hit.time - now) <= 0.08;
-	const crashed =
-		item.kind === "block" &&
-		item.index < run.health.next &&
-		item.hit.lane === run.lane &&
-		run.crashed === now;
+	const caught = item.kind === "pickup" && item.index < run.score.next;
+	const crashed = item.kind === "block" && item.index < run.health.next && run.crashed === now;
 	if (caught && item.collectedAt === undefined) item.collectedAt = now;
 	if (crashed) item.gone = true;
 	if (item.collectedAt === undefined) return;
@@ -62,7 +55,7 @@ export function update(item: Traffic, run: Run, now: number) {
 export function traffic(song: Song) {
 	const group = new Group();
 	const items: Traffic[] = [];
-	const geometry = new TorusGeometry(0.48, 0.055, 8, 32);
+	const geometry = new TorusGeometry(RING.radius, RING.tube, 8, 32);
 	song.pickups.forEach((hit, index) => {
 		const frame = (hit.time * RATE) / HOP;
 		const { group: object, material } = pickup(geometry);
@@ -79,7 +72,7 @@ export function traffic(song: Song) {
 		});
 	});
 	const obstacle = car(0xd9342b);
-	obstacle.scale.setScalar(0.95);
+	obstacle.scale.setScalar(BLOCK_SCALE);
 	song.blocks.forEach((hit, index) => {
 		const frame = (hit.time * RATE) / HOP;
 		const object = obstacle.clone();

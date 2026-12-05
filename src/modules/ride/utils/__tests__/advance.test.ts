@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
 
+import { HOP, RATE } from "@/modules/audio";
+
 import { advance, FRESH } from "../advance";
+import { LANES } from "../project";
+import { track } from "../track";
 
 const pickups = [{ time: 1, lane: 1 as const }];
 const blocks = [{ time: 2, lane: 1 as const }];
-const tick = { pickups, blocks, duration: 10 };
+const line = track({
+	speeds: new Float32Array(Math.ceil((12 * RATE) / HOP)).fill(1),
+	kicks: new Float32Array(Math.ceil((12 * RATE) / HOP)),
+});
+const tick = { pickups, blocks, track: line, duration: 10 };
 const streaking = { ...FRESH, score: { next: 0, score: 50, streak: 4 } };
 
 describe("advance", () => {
@@ -27,7 +35,8 @@ describe("advance", () => {
 	});
 
 	it("dodges a block from another lane", () => {
-		expect(advance({ ...tick, run: { ...FRESH, lane: 0 }, now: 2 }).health.lives).toBe(3);
+		const run = { ...FRESH, lane: 0 as const, u: LANES[0], time: 1.98 };
+		expect(advance({ ...tick, run, now: 2 }).health.lives).toBe(3);
 	});
 
 	it("ends when the last life goes", () => {

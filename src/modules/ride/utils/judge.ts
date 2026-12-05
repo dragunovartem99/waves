@@ -1,12 +1,12 @@
+import type { Motion } from "./contact";
+import { contact } from "./contact";
 import type { Lane } from "./project";
 
 export type Hit = { time: number; lane: Lane };
 // `caught` counts pickups caught, for the rating.
 export type Score = { next: number; score: number; streak: number; caught: number };
-type Turn = { hits: Hit[]; state: Score; now: number; lane: Lane };
+type Turn = { hits: Hit[]; state: Score; motion: Motion };
 
-// Seconds either side of a hit's time that still count as catching it.
-const WINDOW = 0.08;
 const POINTS = 10;
 
 export const START: Score = { next: 0, score: 0, streak: 0, caught: 0 };
@@ -20,13 +20,13 @@ const caught = (state: Score) => ({
 
 const missed = (state: Score) => ({ ...state, next: state.next + 1, streak: 0 });
 
-// Settles every hit that reached the front ridge by `now`, in order: in its lane within the
-// window scores, past the window misses. The song never stops; a miss only resets the streak.
+// Settles hits in order as the swept player hitbox reaches them. A pickup scores on contact and
+// misses once its ring is behind the car; a miss only resets the streak.
 export function judge(turn: Turn): Score {
-	const { hits, state, now, lane } = turn;
+	const { hits, state, motion } = turn;
 	const hit = hits[state.next];
 	if (!hit) return state;
-	const inLane = hit.lane === lane && Math.abs(hit.time - now) <= WINDOW;
-	if (!inLane && hit.time >= now - WINDOW) return state;
-	return judge({ ...turn, state: inLane ? caught(state) : missed(state) });
+	const result = contact({ ...motion, hit, kind: "pickup" });
+	if (result === "pending") return state;
+	return judge({ ...turn, state: result === "hit" ? caught(state) : missed(state) });
 }
