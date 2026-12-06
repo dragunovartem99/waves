@@ -1,11 +1,12 @@
 import type { Playback } from "@/modules/audio";
 import { analyzeOffThread, decode, play, RATE, samples } from "@/modules/audio";
 import type { Lane, Run, Song } from "@/modules/ride";
-import { accuracy, advance, aim, fit, FRESH, loadFonts, prepare, show } from "@/modules/ride";
+import { accuracy, advance, aim, fit, FRESH, prepare, show } from "@/modules/ride";
 import { World } from "@/modules/ride/draw/scene";
 
 import { controls } from "./controls";
 import { $, onFile } from "./dom";
+import { hideHud, hud } from "./hud";
 import { close, isOpen, menu } from "./menu";
 
 type Ride = { song: Song; playback: Playback; run: Run; paused: boolean };
@@ -36,13 +37,11 @@ function frame() {
 	const { song, playback } = ride;
 	const { duration } = song.buffer;
 	const now = Math.min(playback.position(), duration);
-	const { pickups, blocks, route } = song;
-	const steered = bot
-		? { ...ride.run, lane: aim({ run: ride.run, pickups, blocks, route, now }) }
-		: ride.run;
-	const run = advance({ run: steered, pickups, blocks, track: song.track, now, duration });
+	const steered = bot ? { ...ride.run, lane: aim({ run: ride.run, ...song, now }) } : ride.run;
+	const run = advance({ run: steered, ...song, now, duration });
 	ride = { ...ride, run };
 	if (run.health.lives === 0) playback.muffle();
+	hud({ song, run, now });
 	show({ pen: fit(canvas), world, song, run, now });
 	if (!run.ended) return requestAnimationFrame(frame);
 	if (run.health.lives > 0) playback.stop();
@@ -54,8 +53,7 @@ function start(song: Song) {
 	void context.resume();
 	ride = { song, playback: play({ context, buffer: song.buffer }), run: FRESH, paused: false };
 	close();
-	pauseButton.hidden = false;
-	pauseButton.ariaPressed = "false";
+	Object.assign(pauseButton, { hidden: false, ariaPressed: "false" });
 	requestAnimationFrame(frame);
 }
 
@@ -82,6 +80,7 @@ function unpause() {
 async function load(file: File) {
 	ride?.playback.stop();
 	ride = undefined;
+	hideHud();
 	pauseButton.hidden = true;
 	menu({ title: "DECODING", note: file.name });
 	const buffer = await decode({ context, file });
@@ -107,7 +106,6 @@ const toggle = () => (ride?.paused ? unpause() : isOpen() || pause());
 controls({ canvas, pauseButton, steer, toggle, pause, slow });
 onFile((file) => void open(file));
 
-await loadFonts();
 menu({
 	title: "WAVES",
 	note: "Drop a song anywhere, or pick one. It never leaves your browser.",
