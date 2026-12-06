@@ -12,7 +12,7 @@ permissions:
 
 jobs:
     pipes:
-        uses: dragunovartem99/pipes/.github/workflows/deploy-github.yaml@v3.2.0
+        uses: dragunovartem99/pipes/.github/workflows/deploy-github.yaml@04fbffb32a34f64535938aa534b6db1e547c35ee
         with:
             setup: node
             build: npm run build
