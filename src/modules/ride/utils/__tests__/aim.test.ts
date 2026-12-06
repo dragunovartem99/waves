@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
 
+import { HOP, RATE } from "@/modules/audio";
+
 import { FRESH } from "../advance";
 import { aim } from "../aim";
 import type { Hit } from "../judge";
 import type { Lane } from "../project";
 import { route } from "../route";
+import { track } from "../track";
 
+const line = track({
+	speeds: new Float32Array(Math.ceil((12 * RATE) / HOP)).fill(1),
+	kicks: new Float32Array(Math.ceil((12 * RATE) / HOP)),
+});
 const PICKUPS: Hit[] = [{ time: 2, lane: 2 }];
 const at = (now: number, blocks: Hit[] = []) => custom(PICKUPS, blocks, now);
 const custom = (pickups: Hit[], blocks: Hit[], now: number, lane: Lane = 1, next = 0) =>
@@ -14,6 +21,7 @@ const custom = (pickups: Hit[], blocks: Hit[], now: number, lane: Lane = 1, next
 		pickups,
 		blocks,
 		route: route({ pickups, blocks }, lane),
+		track: line,
 		now,
 	});
 
@@ -59,6 +67,12 @@ describe("aim approaches pickups", () => {
 describe("aim plans around blocks", () => {
 	it("looks beyond the immediate collision window", () => {
 		expect(at(1.75, [{ time: 1.9, lane: 2 }])).toBe(1);
+	});
+
+	it("starts a close dodge before the block's hitbox arrives", () => {
+		const pickups: Hit[] = [{ time: 9.636, lane: 2 }];
+		const blocks: Hit[] = [{ time: 9.938, lane: 2 }];
+		expect(custom(pickups, blocks, 9.78, 2, 1)).toBe(1);
 	});
 
 	it("chooses a dodge that also sets up the next pickup", () => {
