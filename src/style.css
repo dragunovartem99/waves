@@ -78,10 +78,18 @@ input[type="file"] {
 	text-align: right;
 }
 
+#hud .lives .label {
+	position: absolute;
+	right: 7vw;
+	white-space: nowrap;
+}
+
 #hud .dots {
+	position: absolute;
+	top: 0.1dvh;
+	right: 0;
 	display: flex;
-	gap: 0.8vw;
-	margin-top: 1.1dvh;
+	gap: calc(2.2vw - 1.6dvh);
 }
 
 #hud .dots span {
@@ -213,6 +221,14 @@ input[type="file"] {
 
 #menu-rank .stats div:last-child {
 	text-align: right;
+}
+
+#menu-rank .stats div:first-child dd {
+	min-width: 5ch;
+}
+
+#menu-rank .stats div:last-child dd {
+	width: 4.5ch;
 }
 
 #menu-rank dt {
