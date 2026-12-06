@@ -20,7 +20,7 @@ const lanePosition = (u: number) => (u - LANES[0]) / (LANES[1] - LANES[0]);
 
 // The near edge is the player's front touching the object's back; the far edge is its back
 // clearing the object's front. Rings are thin, while blocks use both cars' scaled body lengths.
-function edges({ hit, kind, track }: Pick<Approach, "hit" | "kind" | "track">) {
+export function edges({ hit, kind, track }: Pick<Approach, "hit" | "kind" | "track">) {
 	const block = kind === "block";
 	const front = CAR.front + (block ? CAR.back * BLOCK_SCALE : RING.tube);
 	const back = CAR.back + (block ? CAR.front * BLOCK_SCALE : RING.tube);
