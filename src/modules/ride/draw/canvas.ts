@@ -7,11 +7,6 @@ export const DIM = "#8a8883";
 export const GUIDE = "#2a2a2a";
 export const BACKDROP = "#000";
 
-// Canvas text doesn't request web fonts; without this the first frames fall back.
-const FONTS = ["800 100px 'Azeret Mono'", "400 15px 'Azeret Mono'", "700 15px 'Azeret Mono'"];
-
-export const loadFonts = () => Promise.all(FONTS.map((font) => document.fonts.load(font)));
-
 // Matches the backing store to the CSS size × pixel ratio, so lines stay crisp.
 export function fit(canvas: HTMLCanvasElement): Pen {
 	const width = Math.round(canvas.clientWidth * devicePixelRatio);

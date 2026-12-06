@@ -1,4 +1,4 @@
-export { fit, loadFonts } from "./draw/canvas";
+export { fit } from "./draw/canvas";
 export { show } from "./draw/show";
 export { prepare, type Song } from "./song";
 export { accuracy } from "./utils/accuracy";
