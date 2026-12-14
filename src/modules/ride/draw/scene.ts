@@ -16,7 +16,7 @@ import { HOP, RATE } from "@/modules/audio";
 import type { Song } from "../song";
 import type { Run } from "../utils/advance";
 import { distance } from "../utils/track";
-import { follow } from "./camera";
+import { follow, reframe } from "./camera";
 import { car } from "./car";
 import { course, dispose } from "./course";
 import { align } from "./path";
@@ -54,8 +54,6 @@ export class World {
 		const light = new DirectionalLight(0xffffff, 2.5);
 		light.position.set(-6, 12, 8);
 		light.target.position.set(0, 0, -12);
-		this.camera.position.set(0, 5.8, 10.5);
-		this.camera.lookAt(0, 0.5, -22);
 		this.scene.add(light, light.target, this.player);
 	}
 
@@ -66,7 +64,7 @@ export class World {
 		this.height = height;
 		this.renderer.setSize(width, height, false);
 		this.camera.aspect = width / Math.max(1, height);
-		this.camera.updateProjectionMatrix();
+		reframe(this.camera);
 	}
 
 	show({ song, run, now }: Frame) {
