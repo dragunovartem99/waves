@@ -22,7 +22,8 @@ import { course, dispose } from "./course";
 import { align } from "./path";
 import { LANE } from "./road";
 import { indicators } from "./signals";
-import type { TrafficSystem } from "./traffic";
+import { update } from "./traffic";
+import type { Traffic } from "./traffic";
 
 type Frame = { song: Song; run: Run; now: number };
 const VIEW = 150;
@@ -35,7 +36,7 @@ export class World {
 	private course?: Group;
 	private player = car();
 	private indicate = indicators(this.player);
-	private traffic?: TrafficSystem;
+	private traffic: Traffic[] = [];
 	private song?: Song;
 	private now = 0;
 	private width = 0;
@@ -72,7 +73,7 @@ export class World {
 			const next = course(song);
 			this.song = song;
 			this.course = next.group;
-			this.traffic = next.traffic;
+			this.traffic = next.items;
 			this.scene.add(next.group);
 		}
 		this.now = now;
@@ -92,7 +93,12 @@ export class World {
 			align(this.player, this.course, song.road, frame);
 		}
 		const travelled = distance({ track: song.track, frame });
-		this.traffic?.sync({ run, travelled, view: VIEW, now });
+		this.traffic.forEach((item) => {
+			const ahead = item.distance - travelled;
+			update(item, run, now);
+			item.object.visible =
+				!item.gone && (item.collectedAt !== undefined || (ahead > -5 && ahead < VIEW));
+		});
 		this.renderer.render(this.scene, this.camera);
 	}
 }

@@ -41,23 +41,18 @@ function butterflies({ re, im, cos, sin }: Buffers) {
 }
 
 // Magnitude spectrum via iterative radix-2 Cooley–Tukey; `size` must be a power of two.
-// Built per size so the window, tables and FFT scratch buffers are computed once, not on
-// every frame. Pass `target` to fill a reusable output array.
+// Built per size so the window and tables are computed once, not on every frame.
 export function spectrum(size: number) {
 	const window = hann(size);
 	const order = bitReversal(size);
 	const cos = twiddles({ size, wave: Math.cos });
 	const sin = twiddles({ size, wave: Math.sin });
-	const re = new Float64Array(size);
-	const im = new Float64Array(size);
-	return (frame: Float32Array, target = new Float32Array(size / 2)) => {
-		for (let k = 0; k < size; k++) {
-			const from = order[k] ?? 0;
-			re[k] = (frame[from] ?? 0) * (window[from] ?? 0);
-			im[k] = 0;
-		}
+	return (frame: Float32Array) => {
+		const re = Float64Array.from(order, (from) => (frame[from] ?? 0) * (window[from] ?? 0));
+		const im = new Float64Array(size);
 		butterflies({ re, im, cos, sin });
-		for (let k = 0; k < target.length; k++) target[k] = Math.hypot(re[k] ?? 0, im[k] ?? 0);
-		return target;
+		return Float32Array.from({ length: size / 2 }, (_, k) =>
+			Math.hypot(re[k] ?? 0, im[k] ?? 0)
+		);
 	};
 }

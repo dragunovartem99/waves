@@ -11,8 +11,7 @@ import { speeds } from "./utils/speed";
 import { track } from "./utils/track";
 
 export type Song = {
-	file: File;
-	duration: number;
+	buffer: AudioBuffer;
 	ridges: Float32Array;
 	kicks: Float32Array;
 	track: Float32Array;
@@ -23,7 +22,7 @@ export type Song = {
 	route: Route;
 	title: string;
 };
-type Source = { analysis: Analysis; file: File; duration: number; name: string };
+type Source = { analysis: Analysis; buffer: AudioBuffer; name: string };
 
 // "Artist - Title.mp3" → "ARTIST — TITLE".
 const title = (name: string) =>
@@ -33,14 +32,13 @@ const title = (name: string) =>
 		.toUpperCase();
 
 // Everything a ride needs, built once per song from its analysis.
-export function prepare({ analysis, file, duration, name }: Source): Song {
+export function prepare({ analysis, buffer, name }: Source): Song {
 	const { ridges, kicks, beats, intensity } = analysis;
 	const speed = speeds(intensity);
 	const path = track({ speeds: speed, kicks });
 	const hitList = hits(speed);
 	return {
-		file,
-		duration,
+		buffer,
 		ridges,
 		kicks,
 		track: path,

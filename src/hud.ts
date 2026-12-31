@@ -21,7 +21,7 @@ function write(element: Element, value: string) {
 }
 
 export function hud({ song, run, now }: Frame) {
-	const { duration } = song;
+	const { duration } = song.buffer;
 	panel.hidden = false;
 	write(points, String(run.score.score).padStart(5, "0"));
 	write(streak, `×${run.score.streak}`);

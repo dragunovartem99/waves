@@ -5,6 +5,8 @@ type Hits = { pickups: Hit[]; blocks: Hit[] };
 export type Route = { pickups: Lane[]; blocks: Lane[] };
 type Scheduled = { lane: Lane; index: number };
 type Moment = { time: number; pickups: Scheduled[]; blocks: Scheduled[] };
+type Choice = { lane: Lane; cost: number };
+
 const ORDER: Lane[] = [0, 1, 2];
 const SWITCH = 0.2;
 const MISS = 100;
@@ -34,34 +36,25 @@ const penalty = ({ pickups, blocks }: Moment, lane: Lane) =>
 // Simply minimize distance across the road, with a small switch charge to prevent zigzags.
 const movement = (from: Lane, to: Lane) => Math.abs(from - to) + (from === to ? 0 : SWITCH);
 
-// Cheapest lane to move to from `previous` for one moment, given the cost of the rest of
-// the song from each next lane. Bottom-up, so long songs never hit the recursion limit.
-function cheapest(moment: Moment, previous: Lane, rest: Float64Array) {
-	let best: { lane: Lane; cost: number } = { lane: 0, cost: Infinity };
-	for (const lane of ORDER) {
-		const cost = penalty(moment, lane) + movement(previous, lane) + (rest[lane] ?? 0);
-		if (cost < best.cost) best = { lane, cost };
-	}
-	return best;
-}
-
+// For each event and previous lane, memoize the cheapest route through the rest of the song.
 function plan(list: Moment[], start: Lane): Lane[] {
-	const rows = new Float64Array((list.length + 1) * ORDER.length);
-	for (let i = list.length - 1; i >= 0; i--) {
-		const moment = list[i];
-		if (!moment) continue;
-		const row = rows.subarray(i * ORDER.length, (i + 1) * ORDER.length);
-		const rest = rows.subarray((i + 1) * ORDER.length, (i + 2) * ORDER.length);
-		for (let p = 0; p < ORDER.length; p++) {
-			row[p] = cheapest(moment, ORDER[p] ?? 0, rest).cost;
-		}
+	const cache = new Map<string, Choice>();
+	function best(index: number, previous: Lane): Choice {
+		const moment = list[index];
+		if (!moment) return { lane: previous, cost: 0 };
+		const key = `${index}:${previous}`;
+		const cached = cache.get(key);
+		if (cached) return cached;
+		const choice = ORDER.map((lane) => ({
+			lane,
+			cost: penalty(moment, lane) + movement(previous, lane) + best(index + 1, lane).cost,
+		})).reduce((cheapest, option) => (option.cost < cheapest.cost ? option : cheapest));
+		cache.set(key, choice);
+		return choice;
 	}
 	let previous = start;
 	return list.map((_, index) => {
-		const moment = list[index];
-		if (!moment) return previous;
-		const rest = rows.subarray((index + 1) * ORDER.length, (index + 2) * ORDER.length);
-		const lane = cheapest(moment, previous, rest).lane;
+		const lane = best(index, previous).lane;
 		previous = lane;
 		return lane;
 	});
