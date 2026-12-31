@@ -35,6 +35,31 @@ export function align(object: Object3D, course: Object3D, road: Float32Array, fr
 		.premultiply(course.quaternion);
 }
 
+type Shift = {
+	centers: Float32Array;
+	frame: number;
+	offset: number;
+	lift: number;
+	out: Float32Array;
+	to: number;
+};
+
+// Writes road point `frame` shifted sideways by `offset` and up by `lift` into `out` at `to`,
+// without allocating Vector3s per vertex on long tracks.
+export function shift({ centers, frame, offset, lift, out, to }: Shift) {
+	const last = centers.length / 3 - 1;
+	const f = Math.max(0, Math.min(last, frame));
+	const i = f * 3;
+	const a = Math.max(0, Math.floor(f - 1)) * 3;
+	const b = Math.min(last, Math.floor(f + 1)) * 3;
+	const dx = (centers[b] ?? 0) - (centers[a] ?? 0);
+	const dz = (centers[b + 2] ?? 0) - (centers[a + 2] ?? 0);
+	const length = Math.hypot(dx, dz) || 1;
+	out[to] = (centers[i] ?? 0) - (dz / length) * offset;
+	out[to + 1] = (centers[i + 1] ?? 0) + lift;
+	out[to + 2] = (centers[i + 2] ?? 0) + (dx / length) * offset;
+}
+
 export function pose(object: Object3D, road: Float32Array, frame: number, lane = 0, lift = 0) {
 	const direction = forward(road, frame);
 	object.position.copy(at(road, frame)).addScaledVector(side(direction), lane);

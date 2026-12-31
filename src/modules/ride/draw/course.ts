@@ -10,7 +10,7 @@ export function course(song: Song) {
 	group.add(road(song), waves(song));
 	const hits = traffic(song);
 	group.add(hits.group);
-	return { group, items: hits.items };
+	return { group, traffic: hits };
 }
 
 export function dispose(group: Group) {

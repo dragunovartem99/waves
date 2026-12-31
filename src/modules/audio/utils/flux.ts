@@ -1,7 +1,7 @@
 type Pair = { current: Float32Array; previous: Float32Array };
 
 // Log compression evens out bands: without it the bass swamps quiet hi-hats.
-const COMPRESSION = 100;
+export const COMPRESSION = 100;
 
 const compress = (magnitudes: Float32Array) =>
 	magnitudes.map((magnitude) => Math.log1p(COMPRESSION * magnitude));

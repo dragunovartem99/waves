@@ -2,17 +2,18 @@
 const GROUPS = 12;
 const WIDTH = 42;
 
-const group = ({ magnitudes, g }: { magnitudes: Float32Array; g: number }) =>
-	magnitudes
-		.subarray(1 + g * WIDTH, 1 + (g + 1) * WIDTH)
-		.reduce((sum, value) => sum + Math.sqrt(value), 0) / WIDTH;
+// How loud one frame is: square-rooted bins averaged into 12 equal bands and summed, so
+// brightness counts as much as bass.
+export function bandIntensity(magnitudes: Float32Array) {
+	let total = 0;
+	for (let g = 0; g < GROUPS; g++) {
+		let band = 0;
+		const from = 1 + g * WIDTH;
+		for (let k = from; k < from + WIDTH; k++) band += Math.sqrt(magnitudes[k] ?? 0);
+		total += band / WIDTH;
+	}
+	return total;
+}
 
-// How loud the music is per frame: the square-rooted spectrum averaged into 12 equal bands and
-// summed, so brightness counts as much as bass.
-export const intensity = (spectra: Float32Array[]) =>
-	Float32Array.from(spectra, (magnitudes) =>
-		Array.from({ length: GROUPS }, (_, g) => group({ magnitudes, g })).reduce(
-			(sum, value) => sum + value,
-			0
-		)
-	);
+// How loud the music is per frame.
+export const intensity = (spectra: Float32Array[]) => Float32Array.from(spectra, bandIntensity);
