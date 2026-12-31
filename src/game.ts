@@ -1,5 +1,5 @@
 import type { Playback } from "@/modules/audio";
-import { analyzeOffThread, decodeMono, play, RATE } from "@/modules/audio";
+import { analyzeOffThread, decode, play, RATE, samples } from "@/modules/audio";
 import type { Lane, Run, Song } from "@/modules/ride";
 import { accuracy, advance, aim, fit, FRESH, prepare, show } from "@/modules/ride";
 import { World } from "@/modules/ride/draw/scene";
@@ -35,7 +35,7 @@ function end({ run, song }: Ride) {
 function frame() {
 	if (!ride || ride.paused) return;
 	const { song, playback } = ride;
-	const { duration } = song;
+	const { duration } = song.buffer;
 	const now = Math.min(playback.position(), duration);
 	const steered = bot ? { ...ride.run, lane: aim({ run: ride.run, ...song, now }) } : ride.run;
 	const run = advance({ run: steered, ...song, now, duration });
@@ -51,17 +51,18 @@ function frame() {
 function start(song: Song) {
 	ride?.playback.stop();
 	void context.resume();
-	ride = { song, playback: play({ context, file: song.file }), run: FRESH, paused: false };
+	ride = { song, playback: play({ context, buffer: song.buffer }), run: FRESH, paused: false };
 	close();
 	Object.assign(pauseButton, { hidden: false, ariaPressed: "false" });
 	requestAnimationFrame(frame);
 }
 
+// Suspending the audio context freezes `currentTime`, so the music and the ride stop together.
 function pause() {
 	if (!ride || ride.paused || ride.run.ended) return;
 	ride.playback.slow(false);
-	ride.playback.pause();
 	ride = { ...ride, paused: true };
+	void context.suspend();
 	pauseButton.ariaPressed = "true";
 	const resume = { label: "Resume", run: () => unpause() };
 	menu({ title: "PAUSED", actions: [resume, again, pick] });
@@ -71,7 +72,6 @@ function unpause() {
 	if (!ride?.paused) return;
 	ride = { ...ride, paused: false };
 	void context.resume();
-	ride.playback.resume();
 	close();
 	pauseButton.ariaPressed = "false";
 	requestAnimationFrame(frame);
@@ -83,10 +83,10 @@ async function load(file: File) {
 	hideHud();
 	pauseButton.hidden = true;
 	menu({ title: "DECODING", note: file.name });
-	const { duration, data } = await decodeMono({ context, file });
+	const buffer = await decode({ context, file });
 	menu({ title: "ANALYZING", note: file.name });
-	const analysis = await analyzeOffThread(data);
-	start(prepare({ analysis, file, duration, name: file.name }));
+	const analysis = await analyzeOffThread(samples(buffer));
+	start(prepare({ analysis, buffer, name: file.name }));
 }
 
 function steer(move: Record<Lane, Lane>) {
