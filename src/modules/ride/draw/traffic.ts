@@ -11,81 +11,77 @@ import { distance } from "../utils/track";
 import { car } from "./car";
 import { pose } from "./path";
 import { LANE } from "./road";
+import type { Traffic } from "./trafficUpdate";
+import { updateTraffic } from "./trafficUpdate";
 
-const COLLECT = 0.1;
+// Attach objects a margin outside the visible distance so nothing pops into view.
+const MARGIN = 20;
 
-export type Traffic = {
-	object: Object3D;
-	distance: number;
-	kind: "pickup" | "block";
-	index: number;
-	hit: Hit;
-	gone: boolean;
-	collectedAt?: number;
-	material?: MeshStandardMaterial;
-};
+export type TrafficSystem = ReturnType<typeof traffic>;
+type Window = { run: Run; travelled: number; view: number; now: number };
+type Attach = { item: Traffic; centers: Float32Array; ring: TorusGeometry; obstacle: Object3D };
 
-function pickup(geometry: TorusGeometry) {
-	const group = new Group();
-	const material = new MeshStandardMaterial({
-		color: 0xf1efe9,
-		emissive: 0xf1efe9,
-		emissiveIntensity: 0.35,
-		metalness: 0.2,
-		roughness: 0.35,
-		transparent: true,
-	});
-	group.add(new Mesh(geometry, material));
-	return { group, material };
+function attach({ item, centers, ring, obstacle }: Attach) {
+	if (item.kind === "pickup") {
+		item.material = new MeshStandardMaterial({
+			color: 0xf1efe9,
+			emissive: 0xf1efe9,
+			emissiveIntensity: 0.35,
+			metalness: 0.2,
+			roughness: 0.35,
+			transparent: true,
+		});
+		const group = new Group();
+		group.add(new Mesh(ring, item.material));
+		item.object = group;
+	} else {
+		item.object = obstacle.clone();
+	}
+	const lift = item.kind === "pickup" ? 0.85 : 0.03;
+	pose(item.object, centers, item.frame, (item.lane - 1) * LANE, lift);
 }
 
-export function update(item: Traffic, run: Run, now: number) {
-	const caught = item.kind === "pickup" && item.index < run.score.next;
-	const crashed = item.kind === "block" && item.index < run.health.next && run.crashed === now;
-	if (caught && item.collectedAt === undefined) item.collectedAt = now;
-	if (crashed) item.gone = true;
-	if (item.collectedAt === undefined) return;
-	const progress = Math.min(1, (now - item.collectedAt) / COLLECT);
-	const wobble = Math.sin(progress * Math.PI) * 0.06;
-	item.object.scale.set(1 + progress * 0.35 + wobble, 1 + progress * 0.2 - wobble, 1);
-	if (item.material) item.material.opacity = (1 - progress) ** 2;
-	if (progress === 1) item.gone = true;
-}
-
+// Only lightweight descriptors up front; `sync` attaches meshes just around the car.
 export function traffic(song: Song) {
 	const group = new Group();
-	const items: Traffic[] = [];
-	const geometry = new TorusGeometry(RING.radius, RING.tube, 8, 32);
-	song.pickups.forEach((hit, index) => {
-		const frame = (hit.time * RATE) / HOP;
-		const { group: object, material } = pickup(geometry);
-		pose(object, song.road, frame, (hit.lane - 1) * LANE, 0.85);
-		group.add(object);
-		items.push({
-			object,
-			material,
-			distance: distance({ track: song.track, frame }),
-			kind: "pickup",
-			index,
-			hit,
-			gone: false,
-		});
-	});
+	const ring = new TorusGeometry(RING.radius, RING.tube, 8, 32);
 	const obstacle = car(0xd9342b);
 	obstacle.scale.setScalar(BLOCK_SCALE);
-	song.blocks.forEach((hit, index) => {
+	const items: Traffic[] = [];
+	const add = (kind: Traffic["kind"], hit: Hit, index: number) => {
 		const frame = (hit.time * RATE) / HOP;
-		const object = obstacle.clone();
-		pose(object, song.road, frame, (hit.lane - 1) * LANE, 0.03);
-		group.add(object);
 		items.push({
-			object,
 			distance: distance({ track: song.track, frame }),
-			kind: "block",
+			kind,
 			index,
-			hit,
+			lane: hit.lane,
+			frame,
 			gone: false,
 		});
-	});
-	return { group, items };
+	};
+	song.pickups.forEach((hit, index) => add("pickup", hit, index));
+	song.blocks.forEach((hit, index) => add("block", hit, index));
+
+	function sync({ run, travelled, view, now }: Window) {
+		for (const item of items) {
+			const ahead = item.distance - travelled;
+			if (ahead <= -5 - MARGIN || ahead >= view + MARGIN) {
+				item.object?.removeFromParent();
+				item.material?.dispose();
+				item.object = undefined;
+				item.material = undefined;
+				continue;
+			}
+			if (!item.object) {
+				attach({ item, centers: song.road, ring, obstacle });
+				if (item.object) group.add(item.object);
+			}
+			updateTraffic(item, run, now);
+			if (!item.object) continue;
+			item.object.visible =
+				!item.gone && (item.collectedAt !== undefined || (ahead > -5 && ahead < view));
+		}
+	}
+
+	return { group, sync };
 }
